@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>음력 양력 변환기 · 음력 생일 계산 (윤달·띠·일진)</title>
+<meta name="description" content="양력을 음력으로, 음력을 양력으로 바꾸고 음력 생일·제사(기일)가 올해와 앞으로 10년간 양력 며칠인지 알려줍니다. 한국천문연구원 기준, 윤달·띠·일진 표시, 1900~2049년.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/lunar-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="음력 양력 변환기 — 음력 생일·제삿날 양력 날짜">
+<meta property="og:description" content="한국천문연구원 기준 음력 변환. 음력 생일과 기일이 해마다 양력 며칠인지 10년치를 한 번에.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/lunar-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  a.next { display:block; background:#fff; border:1px solid var(--c); border-radius:12px; padding:12px 16px; margin:8px 0; color:var(--c); font-weight:600; text-decoration:none; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+  .chk { display:flex; align-items:center; gap:6px; font-weight:400; } .chk input { width:22px; height:22px; }
+  textarea { width:100%; font-size:1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; font-family:inherit; }
+  button { font-size:1rem; padding:10px 14px; border-radius:8px; border:1px solid var(--c); background:var(--c); color:#fff; font-weight:600; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--c); }
+  .who { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } .who button { padding:6px 10px; font-size:.95rem; }
+  #board { width:100%; overflow-x:auto; } #board svg { display:block; margin:0 auto; max-width:100%; height:auto; }
+  .err { color:var(--warn); font-weight:600; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>음력 양력 변환기 (음력 생일 계산)</h1>
+<p class="sub">한국천문연구원 음력 기준으로 양력↔음력을 바꾸고, 음력 생일·제삿날이 해마다 양력 며칠인지 찾아 줍니다. 윤달·띠·일진(그날의 간지)도 함께 보여 줍니다. 지원 범위: 양력 1900년 1월 31일 ~ 2050년 1월 22일.</p>
+
+<section class="card" aria-label="양력을 음력으로">
+  <h2 style="margin-top:0">양력 → 음력</h2>
+  <label for="sd">양력 날짜</label>
+  <input type="date" id="sd" min="1900-01-31" max="2050-01-22">
+  <table><tbody id="s2l"></tbody></table>
+</section>
+
+<section class="card" aria-label="음력을 양력으로">
+  <h2 style="margin-top:0">음력 → 양력</h2>
+  <div class="row">
+    <div><label for="ly">음력 연도</label><input type="number" id="ly" inputmode="numeric" min="1900" max="2049" value="2027"></div>
+    <div><label for="lm">월</label><select id="lm"></select></div>
+    <div><label for="ld">일</label><select id="ld"></select></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="lleap"> 윤달 (<span id="leapinfo"></span>)</label>
+  <table><tbody id="l2s"></tbody></table>
+</section>
+
+<section class="card" aria-label="음력 생일 제사 날짜">
+  <h2 style="margin-top:0">음력 생일·제삿날 양력 날짜 (10년)</h2>
+  <div class="row">
+    <div><label for="am">음력 월</label><select id="am"></select></div>
+    <div><label for="ad">일</label><select id="ad"></select></div>
+    <div><label for="ay">시작 연도</label><input type="number" id="ay" inputmode="numeric" min="1900" max="2040" value="2027"></div>
+  </div>
+  <table><thead><tr><th>연도</th><th>양력 날짜</th></tr></thead><tbody id="ann"></tbody></table>
+  <p class="sub" id="annnote"></p>
+</section>
+
+<section class="card" aria-label="명절 날짜">
+  <h2 style="margin-top:0">음력 명절 양력 날짜</h2>
+  <div style="overflow-x:auto"><table id="hol"></table></div>
+  <p class="sub">설날·추석 연휴와 대체공휴일은 <a href="/date-calc/">날짜·영업일 계산기</a>에서 확인하세요.</p>
+</section>
+
+<article>
+<h2>음력은 어떻게 정해지나</h2>
+<p>음력의 한 달은 달이 해와 같은 방향에 오는 순간(합삭, 그믐달이 보이지 않는 날)이 들어 있는 날을 1일로 시작합니다. 합삭과 합삭 사이가 평균 29.53일이라 한 달은 29일(작은달, 小) 또는 30일(큰달, 大)이 되고, 어느 달이 큰달인지는 해마다 바뀝니다. 그래서 음력 날짜는 공식만으로 계산할 수 없고, 천문 계산으로 미리 만든 달력표를 봐야 합니다. 이 변환기는 한국천문연구원이 발표하는 음력을 1900~2049년 전체 표로 담아 계산합니다.</p>
+<p>음력 12달은 354일 안팎이라 양력 1년보다 11일쯤 짧습니다. 그대로 두면 설날이 해마다 앞당겨져 계절과 어긋나므로, 대략 19년에 7번 한 달을 더 넣습니다. 이 달이 <b>윤달</b>이고, 바로 앞 달 이름을 붙여 '윤6월'처럼 부릅니다. 최근에는 2025년 윤6월이 있었고 2026·2027년에는 윤달이 없으며, 다음 윤달은 2028년 윤5월입니다.</p>
+
+<h2>한국 음력과 중국 음력은 가끔 다릅니다</h2>
+<p>합삭이 자정 무렵에 일어나면 어느 나라 시간으로 계산하느냐에 따라 그 달의 1일이 하루 달라집니다. 한국 음력은 동경 135도(한국 표준시), 중국 음력은 동경 120도 기준이라 한 시간 차이가 납니다. 예를 들어 2017년 2월 26일은 한국 음력으로 2월 1일이지만 중국 음력으로는 1월 30일입니다. 해외에서 만든 음력 변환기나 휴대폰 기본 달력(중국력 사용)은 이런 날 하루씩 어긋날 수 있습니다. 이 페이지는 한국천문연구원 기준이라 2017년 2월 26일을 2월 1일로 보여 줍니다.</p>
+
+<h2>음력 생일·제삿날을 양력으로 찾는 법</h2>
+<p>음력 생일은 해마다 같은 음력 날짜에 지내므로 양력 날짜는 매년 달라집니다. 위의 '음력 생일·제삿날' 칸에 음력 월·일만 넣으면 시작 연도부터 10년간 양력 날짜와 요일을 한 번에 보여 줍니다. 태어난 해는 넣을 필요가 없습니다. 두 가지 관행을 따랐습니다.</p>
+<ul>
+<li><b>30일생</b>: 그해 그 달이 작은달(29일까지)이면 30일이 없으므로 29일에 지내는 경우가 많아 29일로 표시하고 표 아래에 적어 둡니다. 집안에 따라 다음 날(다음 달 1일)에 지내기도 합니다.</li>
+<li><b>윤달생</b>: 윤달은 몇 년에 한 번만 오므로 보통 같은 이름의 평달(윤6월생이면 6월)에 생일을 지냅니다. 그래서 생일 찾기에서는 평달만 고릅니다.</li>
+</ul>
+<p>제사(기일)는 돌아가신 날 음력 날짜로 지내는 집이 많습니다. 전통적으로는 기일 전날 밤에 지내던 것을 요즘은 기일 저녁에 지내는 경우가 늘었는데, 어느 쪽이든 기준이 되는 날은 이 표의 날짜입니다.</p>
+
+<h2>계산 예시</h2>
+<h3>예시 1. 음력 5월 15일생의 양력 생일</h3>
+<p>음력 5월 15일은 2026년 양력 6월 29일, 2027년 6월 19일, 2028년 6월 7일, 2029년 6월 26일입니다. 2028년에는 윤5월이 있지만 평달 5월 15일인 6월 7일에 지냅니다. 해마다 열흘 넘게 오가는 것을 볼 수 있습니다.</p>
+<h3>예시 2. 양력 1995년 3월 10일은 음력으로?</h3>
+<p>음력 1995년 2월 10일입니다. 1995년은 을해년이라 띠는 돼지띠입니다. 다만 사주에서는 해가 입춘(양력 2월 4일 무렵)에 바뀐다고 보므로, 1~2월생은 띠를 볼 때 음력 설날 기준과 입춘 기준이 다를 수 있습니다.</p>
+<h3>예시 3. 음력 3월 30일 기일</h3>
+<p>2027년 음력 3월은 작은달이라 30일이 없어 3월 29일(양력 5월 5일)로 표시됩니다. 2028년 음력 3월은 큰달이라 3월 30일 그대로 양력 4월 24일입니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>띠는 설날 기준인가요, 1월 1일 기준인가요?</h3>
+<p>일상에서는 음력 설날을 기준으로 띠가 바뀐다고 보고, 사주·명리학에서는 입춘을 기준으로 봅니다. 양력 1월 1일 기준은 쓰지 않습니다. 이 변환기의 띠와 연도 간지는 음력 연도(설날 기준)입니다. 2026년 설날(2월 17일)부터는 병오년 말띠, 2027년 설날(2월 7일)부터는 정미년 양띠입니다.</p>
+<h3>일진은 무엇인가요?</h3>
+<p>날마다 60갑자를 차례로 붙인 이름입니다. 끊김 없이 60일마다 되풀이되며, 2027년 2월 7일(설날)은 정사일입니다. 전통 달력과 택일에서 씁니다.</p>
+<h3>2050년 이후나 1900년 이전은 왜 안 되나요?</h3>
+<p>음력은 천문 계산으로 정하는데, 먼 미래는 공식 발표가 없고 먼 과거는 시간 기준이 지금과 달라 자료마다 차이가 납니다. 확인된 자료로 대조할 수 있는 1900~2049년만 계산합니다.</p>
+<h3>휴대폰 달력과 하루 다르게 나와요.</h3>
+<p>대부분 휴대폰 음력이 중국력을 쓰기 때문입니다. 한국 공식 날짜는 한국천문연구원 기준이고, 명절 공휴일도 이 기준을 따릅니다.</p>
+<h3>만 나이는 어디서 계산하나요?</h3>
+<p>음력 생일을 양력으로 바꾼 뒤 <a href="/age-calc/">만 나이 계산기</a>에 넣으면 됩니다. 법적 나이는 양력 출생일 기준입니다.</p>
+
+<div class="src">
+<b>기준·출처</b><br>
+음력 자료: 한국천문연구원 음양력 기준(<a href="https://astro.kasi.re.kr/life/post/calendarData?search_year=2027">천문우주지식정보 달력자료</a>). 2027년 열두 달 시작일·대소·설날 일진(정사)을 원문과 대조했고, 1900~2049년 전체 54,779일을 천문연 데이터 기반 변환표와 하루씩 대조했습니다.<br>
+공휴일·명절의 공식 발표는 우주항공청 월력요항을 따릅니다. 최종 확인일: 2026-12-07.
+</div>
+</article>
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>계산 결과는 참고용입니다. 결과는 브라우저 안에서만 계산되고 저장되지 않습니다.</footer>
+</main>
+<script src="lunar.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+var WD = '일월화수목금토';
+function wd(s) { return WD[new Date(Date.UTC(s.y, s.m - 1, s.d)).getUTCDay()]; }
+function fmtS(s) { return s.y + '년 ' + s.m + '월 ' + s.d + '일 (' + wd(s) + ')'; }
+function fmtL(l) { return l.year + '년 ' + (l.leap ? '윤' : '') + l.month + '월 ' + l.day + '일'; }
+function rows(id, list) { $(id).innerHTML = list.map(function (r, i) { return '<tr' + (i ? '' : ' class="big"') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join(''); }
+function opts(sel, n, keep) { var v = keep || sel.value; sel.innerHTML = ''; for (var i = 1; i <= n; i++) sel.add(new Option(i + (sel.id.slice(-1) === 'm' ? '월' : '일'), i)); sel.value = Math.min(+v || 1, n); }
+function s2l() {
+  var p = ($('sd').value || '').split('-').map(Number), l = p.length === 3 ? solarToLunar(p[0], p[1], p[2]) : null;
+  if (!l) return rows('s2l', [['음력', '1900-01-31 ~ 2050-01-22 사이 날짜를 넣으세요']]);
+  var g = yearGanji(l.year);
+  rows('s2l', [['음력', fmtL(l)], ['그 달', (l.leap ? '윤달, ' : '') + (l.monthDays === 30 ? '큰달(30일)' : '작은달(29일)')], ['음력 연도', g.name + '년 · ' + g.tti + '띠'], ['일진', dayGanji(p[0], p[1], p[2]) + '일'], ['요일', wd({ y: p[0], m: p[1], d: p[2] }) + '요일']]);
+}
+function l2s() {
+  var y = +$('ly').value, m = +$('lm').value, Y = LUNAR_TABLE[y - LUNAR_FIRST];
+  if (!Y) { $('leapinfo').textContent = '1900~2049년만 가능'; return rows('l2s', [['양력', '음력 1900~2049년을 넣으세요']]); }
+  $('leapinfo').textContent = Y.leap ? y + '년은 윤' + Y.leap + '월이 있음' : y + '년은 윤달 없음';
+  var leap = $('lleap').checked, idx = m - 1 + (Y.leap && (m > Y.leap || (leap && m === Y.leap)) ? 1 : 0);
+  if (leap && Y.leap !== m) return rows('l2s', [['양력', y + '년에는 윤' + m + '월이 없습니다']]);
+  opts($('ld'), Y.months[idx]);
+  var d = +$('ld').value, s = lunarToSolar(y, m, d, leap);
+  rows('l2s', [['양력', fmtS(s)], ['그 달', Y.months[idx] === 30 ? '큰달(30일까지)' : '작은달(29일까지)'], ['음력 연도', yearGanji(y).name + '년 · ' + yearGanji(y).tti + '띠'], ['일진', dayGanji(s.y, s.m, s.d) + '일']]);
+}
+function ann() {
+  var m = +$('am').value, d = +$('ad').value, y0 = Math.max(1900, Math.min(2040, +$('ay').value || 2027)), out = [], notes = [];
+  for (var y = y0; y < y0 + 10; y++) { var a = anniversary(y, m, d); if (!a) continue; out.push('<tr><td>' + y + '년</td><td>' + a.date.m + '월 ' + a.date.d + '일 (' + wd(a.date) + ')' + (a.note ? ' *' : '') + '</td></tr>'); if (a.note) notes.push(y); }
+  $('ann').innerHTML = out.join('');
+  $('annnote').textContent = notes.length ? '* ' + notes.join('·') + '년은 음력 ' + m + '월이 29일까지라 29일 날짜입니다(관행).' : '';
+}
+function hol() {
+  var H = [['설날', 1, 1], ['정월대보름', 1, 15], ['부처님오신날', 4, 8], ['단오', 5, 5], ['추석', 8, 15]], y0 = new Date().getFullYear(), ys = [];
+  for (var y = y0; y < y0 + 4 && y < 2050; y++) ys.push(y);
+  $('hol').innerHTML = '<thead><tr><th>명절(음력)</th>' + ys.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    H.map(function (h) { return '<tr><td>' + h[0] + ' (' + h[1] + '/' + h[2] + ')</td>' + ys.map(function (y) { var s = lunarToSolar(y, h[1], h[2], false); return '<td>' + s.m + '/' + s.d + '(' + wd(s) + ')</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
+}
+var now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+$('sd').value = today; opts($('lm'), 12, 1); opts($('ld'), 30, 1); opts($('am'), 12, 1); opts($('ad'), 30, 1);
+$('ly').value = Math.min(2049, now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)); $('ay').value = Math.min(2040, now.getFullYear());
+$('sd').addEventListener('input', s2l);
+['ly', 'lm', 'ld', 'lleap'].forEach(function (id) { $(id).addEventListener('input', l2s); $(id).addEventListener('change', l2s); });
+['am', 'ad', 'ay'].forEach(function (id) { $(id).addEventListener('input', ann); $(id).addEventListener('change', ann); });
+s2l(); l2s(); ann(); hol();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
