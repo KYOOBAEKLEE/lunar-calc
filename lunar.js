@@ -74,5 +74,7 @@ if (typeof module !== 'undefined' && require.main === module) {
   // 왕복: 1900-01-31 ~ 2049년 음력 끝까지 모든 날
   var last = LUNAR_TABLE[LUNAR_TABLE.length - 1], end = last.start + last.months.reduce(function (s, x) { return s + x; }, 0);
   for (var n = LUNAR_TABLE[0].start; n < end; n++) { var t = fromDayNum(n), l = solarToLunar(t.y, t.m, t.d); a.deepStrictEqual(lunarToSolar(l.year, l.month, l.day, l.leap), t); }
+  // 본문 예시 4(2026-12-27): 음력 11월 26일
+  a.deepStrictEqual(lunarToSolar(2026, 11, 26, false), { y: 2027, m: 1, d: 3 }); a.deepStrictEqual(lunarToSolar(2027, 11, 26, false), { y: 2027, m: 12, d: 23 }); a.deepStrictEqual(lunarToSolar(2028, 11, 26, false), { y: 2029, m: 1, d: 10 });
   console.log('ok 음력 검증 통과', fromDayNum(LUNAR_TABLE[0].start), fromDayNum(end - 1));
 }
